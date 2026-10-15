@@ -2,9 +2,9 @@ pub mod redis_handler;
 
 use async_trait::async_trait;
 use inindexer::near_indexer_primitives::types::BlockHeight;
-use inindexer::near_indexer_primitives::StreamerMessage;
-use inindexer::near_utils::EventLogData;
-use inindexer::{IncompleteTransaction, Indexer, TransactionReceipt};
+use inindexer::near_utils::{is_receipt_successful, EventLogData};
+use inindexer::transaction_trees::TransactionTree;
+use inindexer::{Indexer, IndexerExecutionOutcomeWithReceipt, StreamerMessage};
 use intear_events::events::log::log_nep297::LogNep297Event;
 use intear_events::events::log::log_text::LogTextEvent;
 
@@ -21,13 +21,16 @@ pub struct LogIndexer<T: LogEventHandler + Send + Sync + 'static>(pub T);
 impl<T: LogEventHandler + Send + Sync + 'static> Indexer for LogIndexer<T> {
     type Error = String;
 
-    async fn on_receipt(
+    async fn process_receipt(
         &mut self,
-        receipt: &TransactionReceipt,
-        transaction: &IncompleteTransaction,
+        receipt: &IndexerExecutionOutcomeWithReceipt,
+        transaction: &TransactionTree,
         _block: &StreamerMessage,
     ) -> Result<(), Self::Error> {
-        if !receipt.is_successful(false) {
+        let receipt = transaction
+            .receipt(&receipt.receipt.receipt_id)
+            .expect("The tree has the receipts of the block it comes with");
+        if is_receipt_successful(&receipt.receipt) != Some(true) {
             return Ok(());
         }
         for log in receipt.receipt.execution_outcome.outcome.logs.iter() {

@@ -37,7 +37,7 @@ impl<T: LogEventHandler + Send + Sync + 'static> Indexer for LogIndexer<T> {
             let text_event = LogTextEvent {
                 block_height: receipt.block_height,
                 block_timestamp_nanosec: receipt.block_timestamp_nanosec,
-                transaction_id: transaction.transaction.transaction.hash,
+                transaction_id: transaction.transaction.outcome.execution_outcome.id,
                 receipt_id: receipt.receipt.receipt.receipt_id,
 
                 account_id: receipt.receipt.receipt.receiver_id.clone(),
@@ -50,7 +50,7 @@ impl<T: LogEventHandler + Send + Sync + 'static> Indexer for LogIndexer<T> {
                 let nep297_event = LogNep297Event {
                     block_height: receipt.block_height,
                     block_timestamp_nanosec: receipt.block_timestamp_nanosec,
-                    transaction_id: transaction.transaction.transaction.hash,
+                    transaction_id: transaction.transaction.outcome.execution_outcome.id,
                     receipt_id: receipt.receipt.receipt.receipt_id,
 
                     account_id: receipt.receipt.receipt.receiver_id.clone(),
